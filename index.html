@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Organograma das Camadas da IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050810;
+    --grid: rgba(255,255,255,0.025);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --card-bg: rgba(12,18,38,0.9);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Crimson Pro', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .blob { position: fixed; border-radius: 50%; filter: blur(130px); opacity: 0.07; pointer-events: none; z-index: 0; }
+  .b1 { width: 700px; height: 700px; top: -200px; left: -150px; background: #7c3aed; animation: drift 18s ease-in-out infinite alternate; }
+  .b2 { width: 500px; height: 500px; bottom: 10%; right: -100px; background: #0ea5e9; animation: drift 22s ease-in-out infinite alternate-reverse; }
+  .b3 { width: 400px; height: 400px; top: 50%; left: 35%; background: #10b981; animation: drift 26s ease-in-out infinite alternate; }
+  @keyframes drift { to { transform: translate(25px, -25px) scale(1.08); } }
+
+  header {
+    position: relative; z-index: 5;
+    text-align: center;
+    padding: 60px 24px 44px;
+  }
+  .header-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px; letter-spacing: 0.35em;
+    color: #a78bfa; text-transform: uppercase;
+    margin-bottom: 18px; opacity: 0.85;
+  }
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(30px, 5.5vw, 60px);
+    font-weight: 800; line-height: 1.0; letter-spacing: -0.025em;
+    background: linear-gradient(130deg, #c4b5fd 0%, #60a5fa 28%, #34d399 55%, #fbbf24 78%, #f472b6 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  header p {
+    margin-top: 16px; font-size: 18px; color: var(--muted);
+    font-style: italic; max-width: 580px; margin-inline: auto; line-height: 1.65;
+  }
+  .hint {
+    margin-top: 22px;
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+    color: var(--muted); opacity: 0.55;
+  }
+  .hint span { animation: blink 1.8s ease-in-out infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* Progress breadcrumb */
+  .progress-bar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(5,8,16,0.88); backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    padding: 10px 20px;
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    justify-content: center;
+  }
+  .pb-step {
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.25);
+    color: rgba(255,255,255,0.62);
+    background: rgba(255,255,255,0.04);
+    transition: all 0.3s ease;
+    white-space: nowrap; cursor: default;
+  }
+  .pb-step .pn { opacity:0.6; font-size:8px; margin-right:3px; }
+  .pb-step.active {
+    color: var(--sc);
+    border-color: var(--sc);
+    background: color-mix(in srgb, var(--sc) 15%, transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--sc) 20%, transparent);
+  }
+  .pb-step.active .pn { opacity: 1; }
+  .pb-sep { color: rgba(255,255,255,0.30); font-size: 11px; }
+
+  /* Main wrap */
+  .org-wrap {
+    position: relative; z-index: 5;
+    max-width: 900px; margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+
+  /* Layer card */
+  .layer {
+    position: relative;
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.06);
+    background: var(--card-bg);
+    backdrop-filter: blur(18px);
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+  .layer:hover { border-color: color-mix(in srgb, var(--ac) 28%, transparent); }
+  .layer.open  { border-color: color-mix(in srgb, var(--ac) 38%, transparent);
+                 box-shadow: 0 0 0 1px color-mix(in srgb, var(--ac) 10%, transparent); }
+
+  /* Left stripe */
+  .layer::after {
+    content: '';
+    position: absolute; top: 0; left: 0; bottom: 0; width: 3px;
+    background: var(--ac);
+    border-radius: 16px 0 0 16px;
+    opacity: 0.55;
+    transition: opacity 0.3s, width 0.3s;
+  }
+  .layer.open::after { opacity: 1; width: 4px; }
+
+  /* Header */
+  .layer-header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 18px 20px 18px 24px;
+    cursor: pointer; user-select: none;
+  }
+  .layer-icon {
+    width: 44px; height: 44px; flex-shrink: 0;
+    border-radius: 11px; font-size: 19px;
+    display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--ac) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ac) 22%, transparent);
+  }
+  .layer-meta { flex: 1; min-width: 0; }
+  .layer-num {
+    font-family: 'IBM Plex Mono', monospace; font-size: 9px;
+    letter-spacing: 0.28em; text-transform: uppercase;
+    color: var(--ac); margin-bottom: 2px; opacity: 0.8;
+  }
+  .layer-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(15px, 2vw, 20px);
+    font-weight: 700; color: #f1f5f9; letter-spacing: -0.01em;
+  }
+  .layer-sub {
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+    color: var(--muted); margin-top: 2px; line-height: 1.4;
+  }
+  .layer-badge {
+    font-family: 'IBM Plex Mono', monospace; font-size: 8.5px;
+    padding: 3px 8px; border-radius: 20px; flex-shrink: 0;
+    background: color-mix(in srgb, var(--ac) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ac) 28%, transparent);
+    color: var(--ac); letter-spacing: 0.08em;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .layer.open .layer-badge { opacity: 1; }
+  .toggle-btn {
+    width: 28px; height: 28px; flex-shrink: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.03);
+    color: var(--muted); font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.35s ease, background 0.2s, color 0.2s;
+    cursor: pointer;
+  }
+  .layer.open .toggle-btn {
+    transform: rotate(180deg);
+    background: color-mix(in srgb, var(--ac) 14%, transparent);
+    color: var(--ac);
+  }
+
+  /* Body — CSS grid trick: handles nested heights perfectly */
+  .layer-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .layer.open > .layer-body { grid-template-rows: 1fr; }
+  .body-inner { overflow: hidden; min-height: 0; }
+
+  /* Content */
+  .layer-content { padding: 0 20px 20px 24px; }
+
+  .layer-desc {
+    font-size: 15px; line-height: 1.8; color: #cbd5e1;
+    border-left: 2px solid color-mix(in srgb, var(--ac) 45%, transparent);
+    padding-left: 13px; font-style: italic;
+    margin-bottom: 16px;
+  }
+  .info-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 560px) { .info-grid { grid-template-columns: 1fr; } }
+  .info-card {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 11px; padding: 13px;
+  }
+  .info-card h4 {
+    font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--ac); margin-bottom: 9px;
+  }
+  .info-card ul { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .info-card li {
+    font-size: 12.5px; color: #94a3b8; line-height: 1.5;
+    display: flex; gap: 6px; align-items: flex-start;
+  }
+  .info-card li::before { content: '→'; color: var(--ac); opacity: 0.55; flex-shrink: 0; margin-top: 1px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag {
+    font-family: 'IBM Plex Mono', monospace; font-size: 9.5px;
+    padding: 3px 8px; border-radius: 20px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    color: color-mix(in srgb, var(--ac) 80%, #fff);
+    letter-spacing: 0.04em;
+  }
+
+  /* Gen AI special */
+  .ui-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 9.5px;
+    padding: 5px 11px; border-radius: 20px; margin-bottom: 14px;
+    background: rgba(34,197,94,0.1);
+    border: 1px solid rgba(74,222,128,0.32);
+    color: #4ade80; letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .ui-badge::before {
+    content: '';
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #4ade80;
+    animation: pg 1.6s ease-in-out infinite;
+  }
+  @keyframes pg { 0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,.5)} 50%{box-shadow:0 0 0 5px rgba(74,222,128,0)} }
+
+  .prompt-demo {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 11px; padding: 13px 15px;
+    margin-bottom: 14px; font-family: 'IBM Plex Mono', monospace;
+  }
+  .p-label { font-size: 8.5px; letter-spacing: 0.25em; text-transform: uppercase; color: #4a5568; margin-bottom: 8px; }
+  .p-user { font-size: 12px; color: #a78bfa; line-height: 1.6; margin-bottom: 8px; }
+  .p-user::before { content: 'Você › '; opacity: 0.5; }
+  .p-ai { font-size: 12px; color: #34d399; line-height: 1.6; }
+  .p-ai::before { content: 'IA › '; opacity: 0.5; }
+
+  /* Next layer divider inside body */
+  .next-divider {
+    display: none;
+    align-items: center; gap: 10px;
+    padding: 14px 20px 14px 24px;
+  }
+  .next-divider.show { display: flex; }
+  .nd-label {
+    font-family: 'IBM Plex Mono', monospace; font-size: 9px;
+    letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--muted); opacity: 0.45; white-space: nowrap;
+  }
+  .nd-line {
+    flex: 1; height: 1px;
+    background: linear-gradient(to right, color-mix(in srgb, var(--ac) 35%, transparent), transparent);
+  }
+
+  /* Child slot */
+  .child-slot { padding: 0 12px 14px; }
+  .child-slot:empty { display: none; }
+
+  footer {
+    position: relative; z-index: 5;
+    text-align: center; padding: 34px 24px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    font-family: 'IBM Plex Mono', monospace; font-size: 9.5px;
+    letter-spacing: 0.12em; color: rgba(148,163,184,0.35);
+  }
+</style>
+</head>
+<body>
+<div class="blob b1"></div>
+<div class="blob b2"></div>
+<div class="blob b3"></div>
+
+<header>
+  <div class="header-eyebrow">Mapa Conceitual · Ecossistema da IA</div>
+  <h1>Camadas da<br>Inteligência Artificial</h1>
+  <p>Navegue do conceito mais amplo até a interface que você usa todos os dias — uma camada revelada dentro da outra.</p>
+  <div class="hint"><span>▾</span> abra a Camada 01 para iniciar a jornada</div>
+</header>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<div class="org-wrap" id="org"></div>
+
+<footer>Organograma das Camadas da IA · Estrutura hierárquica aninhada · Fins acadêmicos e didáticos</footer>
+
+<script>
+const LAYERS = [
+  {
+    id:'ai', ac:'#a78bfa', num:'01', icon:'🧠',
+    title:'Inteligência Artificial (IA)',
+    sub:'O campo-mãe — Artificial Intelligence',
+    badge:'EXPANDIDO',
+    desc:'A Inteligência Artificial é a disciplina mais ampla, fundada em 1956 por John McCarthy na conferência de Dartmouth. Refere-se à capacidade de sistemas computacionais realizarem tarefas que normalmente exigiriam inteligência humana — como raciocínio, aprendizado, planejamento, percepção e compreensão de linguagem. É o guarda-chuva sob o qual todas as subáreas a seguir se inserem.',
+    cols:[
+      {title:'Abordagens Clássicas', items:['Sistemas Especialistas (Expert Systems)','Lógica Simbólica e Inferência Automática','Busca e Planejamento: algoritmos A*, Dijkstra','Representação do Conhecimento (Ontologias)','Processamento Simbólico de Linguagem (GOFAI)']},
+      {title:'Marcos Históricos', items:['1950 — Teste de Turing (Alan Turing)','1956 — Conferência de Dartmouth','1966 — ELIZA, primeiro chatbot da história','1997 — Deep Blue vence Kasparov no xadrez','2016 — AlphaGo vence Lee Sedol no Go']}
+    ],
+    tags:['GOFAI','Symbolic AI','Agentes Inteligentes','Planejamento','Raciocínio Automático']
+  },
+  {
+    id:'ml', ac:'#60a5fa', num:'02', icon:'⚙️',
+    title:'Machine Learning (ML)',
+    sub:'Aprendizado de Máquina — Subconjunto da IA',
+    badge:'DENTRO DA IA',
+    desc:'Machine Learning é o campo da IA que permite que sistemas aprendam padrões a partir de dados sem serem explicitamente programados para cada tarefa. Formalizado por Tom Mitchell (1997): "Um programa aprende com a experiência E em relação à tarefa T, se sua performance P melhora com E." Os algoritmos ajustam parâmetros internos para minimizar erros de predição sobre novos dados.',
+    cols:[
+      {title:'Tipos de Aprendizado', items:['Supervisionado — dados rotulados: classificação, regressão','Não-supervisionado — sem rótulos: clustering, associação','Semi-supervisionado — poucos rótulos + muitos sem rótulo','Por Reforço — agente aprende por recompensa e punição','Auto-supervisionado — cria seus próprios rótulos (SSL)']},
+      {title:'Algoritmos Clássicos', items:['Regressão Linear e Logística','Árvores de Decisão e Random Forest','Support Vector Machines (SVM)','K-Means e DBSCAN (clustering)','Gradient Boosting: XGBoost, LightGBM','K-Nearest Neighbors (KNN)','Naive Bayes']}
+    ],
+    tags:['Scikit-learn','Feature Engineering','Overfitting','Cross-validation','Bias-Variance','Pipeline']
+  },
+  {
+    id:'dl', ac:'#34d399', num:'03', icon:'🔬',
+    title:'Deep Learning (DL)',
+    sub:'Aprendizado Profundo — Subconjunto do ML',
+    badge:'DENTRO DO ML',
+    desc:'Deep Learning é uma subárea do ML que usa redes neurais com múltiplas camadas (daí "profundo") para aprender representações hierárquicas dos dados. Elimina a necessidade de feature engineering manual, aprendendo características úteis diretamente dos dados brutos. O renascimento do DL em 2012, com a AlexNet vencendo o ImageNet por margem enorme, transformou completamente o campo da IA.',
+    cols:[
+      {title:'Por que "Profundo"?', items:['Redes com dezenas a centenas de camadas ocultas','Hierarquia: pixels → bordas → formas → objetos','Backpropagation + Gradiente Descendente','Requer GPUs/TPUs e grandes volumes de dados','Aprende features automaticamente (end-to-end)']},
+      {title:'Linha do Tempo DL', items:['2012 — AlexNet revoluciona ImageNet','2014 — GANs criadas por Ian Goodfellow','2015 — ResNet: redes residuais profundas','2017 — Transformer: "Attention is All You Need"','2020 — GPT-3 com 175 bilhões de parâmetros','2022 — ChatGPT + Stable Diffusion','2024–25 — Modelos multimodais de fronteira']}
+    ],
+    tags:['PyTorch','TensorFlow','Keras','CUDA','GPU/TPU','Backpropagation','Dropout','Batch Normalization']
+  },
+  {
+    id:'nn', ac:'#f59e0b', num:'04', icon:'🕸️',
+    title:'Redes Neurais Artificiais',
+    sub:'Neural Networks — O motor do Deep Learning',
+    badge:'DENTRO DO DL',
+    desc:'Uma rede neural artificial é um modelo computacional inspirado no cérebro biológico, composto por neurônios artificiais organizados em camadas: entrada, ocultas e saída. Cada conexão tem um peso ajustável. A função de ativação determina quando um neurônio "dispara". O treinamento ocorre por retropropagação do erro (backpropagation) com gradiente descendente estocástico (Adam, SGD).',
+    cols:[
+      {title:'Arquiteturas Fundamentais', items:['Perceptron — neurônio único (1958, Rosenblatt)','MLP — rede feedforward clássica multicamada','CNN — visão computacional: imagens e vídeo','RNN — dados sequenciais: texto e séries temporais','LSTM — memória de longo prazo (Long Short-Term)','GRU — versão compacta e eficiente do LSTM','Autoencoder — compressão e representação latente','GAN — geração de dados realistas (Goodfellow, 2014)']},
+      {title:'Componentes Essenciais', items:['Ativação: ReLU, Sigmoid, Tanh, GELU, Softmax','Perda: Cross-Entropy, MSE, Huber Loss, CTC','Otimizadores: Adam, SGD, AdaGrad, Lion, RMSProp','Regularização: Dropout, L1/L2, Early Stopping','Normalização: Batch Norm, Layer Norm, Instance Norm','Inicialização de pesos: Xavier, Kaiming (He)']}
+    ],
+    tags:['MLP','CNN','RNN','LSTM','GRU','GAN','VAE','ResNet','EfficientNet','Autoencoder']
+  },
+  {
+    id:'transformer', ac:'#e879f9', num:'05', icon:'⚡',
+    title:'Arquitetura Transformer',
+    sub:'"Attention is All You Need" — Vaswani et al., 2017',
+    badge:'DENTRO DAS REDES NEURAIS',
+    desc:'O Transformer revolucionou o NLP e depois visão, áudio e bioinformática. Substitui a recorrência (RNNs) pelo mecanismo de Self-Attention, que pondera a relevância de cada token em relação a todos os outros simultaneamente — de forma paralela e altamente eficiente em GPUs. É a base arquitetural de todos os grandes modelos modernos: GPT, BERT, Claude, Gemini e LLaMA.',
+    cols:[
+      {title:'Componentes do Transformer', items:['Self-Attention — Multi-Head Attention paralelo','Positional Encoding — codifica a ordem dos tokens','Feed-Forward Layers — transformações por posição','Layer Normalization — estabiliza o treinamento','Residual Connections — evita vanishing gradient','Encoder — processa a entrada (BERT, base)','Decoder — gera saída autoregressiva (GPT, causal)']},
+      {title:'Variantes por Domínio', items:['BERT — pré-treino bidirecional para classificação','GPT — decoder causal para geração de texto','T5 — text-to-text unificado (Google)','ViT — imagens divididas em patches (visão)','Whisper — reconhecimento de fala (ASR)','CLIP — alinhamento texto↔imagem (OpenAI)','Swin Transformer — hierarquia para visão']}
+    ],
+    tags:['Self-Attention','BERT','GPT','Token','Embedding','Positional Encoding','Fine-tuning','Pre-training']
+  },
+  {
+    id:'llm', ac:'#f472b6', num:'06', icon:'💬',
+    title:'Large Language Models (LLMs)',
+    sub:'Modelos de Linguagem de Grande Escala',
+    badge:'DENTRO DOS TRANSFORMERS',
+    desc:'LLMs são Transformers treinados em corpora massivos de texto — trilhões de tokens — para prever o próximo token. Com o aumento de escala emergem capacidades inesperadas: raciocínio, tradução, código, matemática. São ajustados via RLHF (Reinforcement Learning from Human Feedback) para seguir instruções e alinhar-se a valores humanos. São o "cérebro" por trás dos produtos de IA Generativa.',
+    cols:[
+      {title:'Principais Modelos (2024–25)', items:['GPT-4o / o3 — OpenAI: multimodal, raciocínio avançado','Claude 3.5 / 4 — Anthropic: segurança, contexto longo','Gemini 2.0 — Google DeepMind: multimodal nativo','LLaMA 3.x — Meta: open-source de alta performance','Mistral / Mixtral — MoE compacto e eficiente','DeepSeek-R1 / Qwen — modelos de fronteira']},
+      {title:'Técnicas de Especialização', items:['Pre-training — escala em trilhões de tokens','Instruction Tuning (SFT) — aprender a seguir instruções','RLHF — alinhamento por feedback humano','RAG — recuperação de conhecimento externo','LoRA / QLoRA — fine-tuning eficiente de parâmetros','Chain-of-Thought — raciocínio explícito passo a passo','Function Calling — uso de ferramentas e APIs externas']}
+    ],
+    tags:['GPT','Claude','Gemini','LLaMA','Tokens','Context Window','RLHF','RAG','Emergent Abilities','MoE']
+  },
+  {
+    id:'genai', ac:'#4ade80', num:'07', icon:'✨',
+    title:'IA Generativa (Gen AI)',
+    sub:'← A camada que o usuário final toca · O ponto do Prompt',
+    badge:'INTERFACE DO USUÁRIO',
+    isGenAI:true,
+    desc:'A IA Generativa é a camada de contato entre o usuário final e toda a infraestrutura técnica das camadas anteriores. É aqui que LLMs e modelos multimodais são encapsulados em produtos acessíveis — chatbots, assistentes, geradores de imagem, vídeo, código e áudio. O ponto de entrada do usuário é o PROMPT: uma instrução em linguagem natural que direciona o comportamento da IA em tempo real.',
+    cols:[
+      {title:'O Prompt — Interface do Usuário Final', items:['Prompt = instrução em linguagem natural para a IA','Prompt Engineering — arte de formular instruções eficazes','Zero-shot: sem exemplos / Few-shot: com exemplos dados','Chain-of-Thought: "pense passo a passo antes de responder"','System Prompt — define personalidade, regras e contexto da IA','Contexto e memória de conversa (context window)','Multimodal: texto + imagem + áudio + vídeo no mesmo prompt']},
+      {title:'Produtos Gen AI por Categoria', items:['Texto/Chat: ChatGPT, Claude, Gemini, Copilot, Perplexity','Imagem: Midjourney, DALL-E 3, Stable Diffusion, Firefly','Código: GitHub Copilot, Cursor, Replit AI, Codeium','Vídeo: Sora (OpenAI), Runway Gen-3, Kling, Pika Labs','Áudio/Música: ElevenLabs, Suno, Udio, Adobe Firefly Audio','Agentes: AutoGPT, CrewAI, LangGraph, n8n AI Agents']}
+    ],
+    tags:['Prompt','ChatGPT','Claude','Midjourney','Copilot','Zero-shot','Few-shot','Multimodal','Agentes','Gen AI']
+  },
+  {
+    id:'apps', ac:'#38bdf8', num:'08', icon:'🌐',
+    title:'Domínios de Aplicação',
+    sub:'Onde a IA transforma o mundo real',
+    badge:'IMPACTO REAL',
+    desc:'Todas as camadas anteriores convergem para aplicações que impactam diretamente a sociedade. Cada domínio possui desafios técnicos específicos, benchmarks próprios e comunidades dedicadas. O estado da arte avança rapidamente, com modelos superando especialistas humanos em diagnóstico médico, síntese de proteínas, programação e tradução — transformando indústrias inteiras.',
+    cols:[
+      {title:'Áreas Técnicas de Atuação', items:['NLP — tradução, sumarização, análise de sentimento','Visão Computacional — detecção, segmentação, OCR','ASR/TTS — reconhecimento e síntese de fala','Sistemas de Recomendação — Netflix, Spotify, e-commerce','Saúde — diagnóstico médico, descoberta de fármacos','Robótica e veículos autônomos (self-driving cars)','Ciência — AlphaFold2 (proteínas), previsão do clima']},
+      {title:'Setores Transformados', items:['Educação — tutores IA, conteúdo adaptativo (EdTech)','Jurídico — análise de contratos e jurisprudência','Financeiro — detecção de fraude, crédito, trading','Criativo — arte, música, roteiro, design gráfico','Manufatura — inspeção de qualidade, manutenção preditiva','Governo — políticas públicas, segurança, e-serviços']}
+    ],
+    tags:['NLP','Computer Vision','HealthAI','EdTech','FinTech','LegalAI','AlphaFold','Self-Driving','Recomendação']
+  },
+  {
+    id:'ethics', ac:'#fb923c', num:'09', icon:'⚖️',
+    title:'IA Responsável & Ética',
+    sub:'Safety, Alignment e Governança — Camada Transversal',
+    badge:'TRANSVERSAL',
+    desc:'Esta camada transversal permeia todas as anteriores. À medida que a IA torna-se mais poderosa, questões de segurança, viés algorítmico, privacidade e alinhamento com valores humanos são críticas. Organizações como Anthropic, DeepMind Safety e OpenAI dedicam pesquisa ao AI Alignment — garantir que sistemas de IA ajam em conformidade com intenções humanas, prevenindo consequências catastróficas.',
+    cols:[
+      {title:'Problemas Centrais', items:['Viés algorítmico (bias) e discriminação sistêmica','Privacidade e LGPD/GDPR nos dados de treinamento','Hallucination — geração de falsidades com confiança alta','Desinformação, deepfakes e manipulação em escala','Desigualdade de acesso — AI Divide global','Concentração de poder em poucas BigTechs','Riscos existenciais — AI Safety / Alignment Problem']},
+      {title:'Campos de Pesquisa Ativa', items:['Explainable AI (XAI) — interpretabilidade de modelos','Constitutional AI — IA guiada por valores (Anthropic)','Fairness, Accountability, Transparency (FAT)','Differential Privacy e Federated Learning','Watermarking de conteúdo gerado por IA','Governança global: EU AI Act, regulações nacionais']}
+    ],
+    tags:['Bias','Fairness','XAI','AI Safety','Alignment','LGPD','GDPR','Constitutional AI','EU AI Act','Hallucination']
+  }
+];
+
+/* ── Progress bar ── */
+const SHORT = ['IA','ML','DL','Redes Neurais','Transformer','LLMs','Gen AI','Aplicações','Ética'];
+const pbEl = document.getElementById('progressBar');
+LAYERS.forEach((l, i) => {
+  const s = document.createElement('span');
+  s.className = 'pb-step'; s.id = `pb-${l.id}`;
+  s.style.setProperty('--sc', l.ac);
+  s.innerHTML = `<span class="pn">${l.num}</span>${SHORT[i]}`;
+  pbEl.appendChild(s);
+  if (i < LAYERS.length - 1) {
+    const sep = document.createElement('span');
+    sep.className = 'pb-sep'; sep.textContent = '›';
+    pbEl.appendChild(sep);
+  }
+});
+
+function syncProgress() {
+  // Walk layers in order; the last one that is open = current active step.
+  // If nothing is open, default to the first layer (it is always "liberada").
+  let activeId = LAYERS[0].id; // default: camada 01
+  LAYERS.forEach(l => {
+    const layerEl = document.getElementById(`layer-${l.id}`);
+    if (layerEl && layerEl.classList.contains('open')) activeId = l.id;
+  });
+  // Apply: active only for the current step, inactive for all others
+  LAYERS.forEach(l => {
+    const pbStep = document.getElementById(`pb-${l.id}`);
+    if (!pbStep) return;
+    pbStep.classList.toggle('active', l.id === activeId);
+  });
+}
+
+/* ── Build card ── */
+function buildCard(l) {
+  const el = document.createElement('div');
+  el.className = 'layer';
+  el.id = `layer-${l.id}`;
+  el.style.setProperty('--ac', l.ac);
+  el.dataset.id = l.id;
+
+  const genAIExtra = l.isGenAI ? `
+    <div class="ui-badge">Interface ativa com o usuário final</div>
+    <div class="prompt-demo">
+      <div class="p-label">Exemplo real de interação via prompt</div>
+      <div class="p-user">Explique redes neurais para um iniciante usando uma analogia simples.</div>
+      <div class="p-ai">Imagine o cérebro como uma cidade: neurônios são prédios e sinapses são ruas. Quanto mais uma rota é usada, mais larga ela fica — é assim que a IA "aprende" a reconhecer padrões.</div>
+    </div>` : '';
+
+  el.innerHTML = `
+    <div class="layer-header">
+      <div class="layer-icon">${l.icon}</div>
+      <div class="layer-meta">
+        <div class="layer-num">Camada ${l.num}</div>
+        <div class="layer-title">${l.title}</div>
+        <div class="layer-sub">${l.sub}</div>
+      </div>
+      <div class="layer-badge">${l.badge}</div>
+      <div class="toggle-btn">▾</div>
+    </div>
+    <div class="layer-body">
+      <div class="body-inner">
+        <div class="layer-content">
+          ${genAIExtra}
+          <p class="layer-desc">${l.desc}</p>
+          <div class="info-grid">
+            ${l.cols.map(c=>`
+              <div class="info-card">
+                <h4>${c.title}</h4>
+                <ul>${c.items.map(it=>`<li>${it}</li>`).join('')}</ul>
+              </div>`).join('')}
+          </div>
+          <div class="tag-row">${l.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+        </div>
+        <div class="next-divider" id="nd-${l.id}">
+          <span class="nd-label">próxima camada</span>
+          <span class="nd-line"></span>
+        </div>
+        <div class="child-slot" id="slot-${l.id}"></div>
+      </div>
+    </div>`;
+
+  el.querySelector('.layer-header').addEventListener('click', () => {
+    if (el.classList.contains('open')) {
+      /* Cascade close all open descendants */
+      el.querySelectorAll('.layer.open').forEach(c => c.classList.remove('open'));
+      el.classList.remove('open');
+      document.getElementById(`nd-${l.id}`).classList.remove('show');
+    } else {
+      el.classList.add('open');
+      /* Show "next layer" divider if child exists */
+      const slot = document.getElementById(`slot-${l.id}`);
+      if (slot && slot.children.length) {
+        document.getElementById(`nd-${l.id}`).classList.add('show');
+      }
+      /* Smooth scroll to bring card into view */
+      setTimeout(() => el.scrollIntoView({ behavior:'smooth', block:'nearest' }), 60);
+    }
+    syncProgress();
+  });
+
+  return el;
+}
+
+/* ── Build & nest ── */
+const cards = LAYERS.map(l => buildCard(l));
+
+// cards are not in the DOM yet — must use querySelector on the element itself
+for (let i = 0; i < cards.length - 1; i++) {
+  const slot = cards[i].querySelector(`#slot-${LAYERS[i].id}`);
+  if (slot) slot.appendChild(cards[i + 1]);
+}
+
+/* Mount root card — all children are already nested inside it */
+document.getElementById('org').appendChild(cards[0]);
+syncProgress();
+</script>
+</body>
+</html>
